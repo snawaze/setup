@@ -4,6 +4,7 @@
 #   bash setup_pc.sh             apps + optimization sob
 #   bash setup_pc.sh --apps      sudhu apps, Flameshot PrtSc, Avro
 #   bash setup_pc.sh --optimize  sudhu optimization
+#   bash setup_pc.sh --terminal  sudhu terminal-er look o prompt
 #   bash setup_pc.sh --check     kichu na bodle obostha dekhabe
 #   bash setup_pc.sh --undo      setting ferot nebe (apps thakbe)
 #
@@ -38,6 +39,7 @@ DO_GRADLE=yes       # Android build: 3 GB RAM, 4 worker, kom priority
 DO_XORG=yes         # Porer login Xorg-e (sudhu Zorin)
 DO_ZRAM=yes         # RAM-er bhitore compressed swap (RAM-er ordhek, max 8 GB)
 DO_CHROME=yes       # Chrome Memory Saver = Maximum, bondho korar por background-e na chola
+DO_TERMINAL=yes     # Default terminal: dark theme, chhoto info line, clean prompt (background process nei)
 MOUSE_SPEED=""      # jemon "0.5" (-1 theke 1). Khali = haat debe na
 
 EFFECTS="zorin-magic-lamp-effect@zorinos.com zorin-window-move-effect@zorinos.com"
@@ -188,6 +190,176 @@ chrome_setup() {
   printf '{\n  "BackgroundModeEnabled": false\n}\n' > "$t/r"
   sudo install -D -m 644 "$t/m" "$CPOL/managed/pc-setup.json" && sudo install -D -m 644 "$t/r" "$CPOL/recommended/pc-setup.json"
   local e=$?; rm -rf "$t"; return $e
+}
+
+# ---- Terminal ----
+TUI=$HOME/.config/bash/ui.sh
+TB="# >>> setup_pc terminal >>>"
+TE="# <<< setup_pc terminal <<<"
+TL=org.gnome.Terminal.ProfilesList
+term_ui() { cat <<'TERMUI'
+# Lightweight terminal UI: pure bash, no subprocesses, no background jobs.
+# To turn off: remove the "ui.sh" line at the end of ~/.bashrc.
+case $TERM in xterm*|*-256color) ;; *) return ;; esac
+
+__ui_x=x __ui_t0= __ui_git= __ui_took= __ui_err=
+PROMPT_DIRTRIM=3
+
+__ui_prompt() {
+    local rc=$? d=$PWD g= head= s
+    __ui_err= __ui_took= __ui_git=
+    (( rc )) && __ui_err=" ✗ $rc"
+    # Show duration only for commands that took 3s or more
+    if [[ -n $__ui_t0 ]]; then
+        s=$(( SECONDS - __ui_t0 )); __ui_t0=
+        if (( s >= 60 )); then __ui_took=" $(( s / 60 ))m$(( s % 60 ))s"
+        elif (( s >= 3 )); then __ui_took=" ${s}s"; fi
+    fi
+    # Git branch: read .git/HEAD directly instead of running git
+    while [[ -n $d ]]; do
+        if [[ -e $d/.git ]]; then
+            g=$d/.git
+            if [[ -f $g && -r $g ]]; then
+                IFS= read -r g < "$g"; g=${g#gitdir: }
+                [[ $g == /* ]] || g=$d/$g
+            fi
+            [[ -f $g/HEAD && -r $g/HEAD ]] && IFS= read -r head < "$g/HEAD"
+            break
+        fi
+        d=${d%/*}
+    done
+    if [[ $head == "ref: refs/heads/"* ]]; then head=${head#ref: refs/heads/}
+    else head=${head:0:7}; fi
+    head=${head//[[:cntrl:]]/}
+    [[ -n $head ]] && __ui_git="  on $head"
+    return $rc
+}
+
+__ui_host=
+[[ -n $SSH_CONNECTION ]] && __ui_host='\[\e[33m\]\u@\h '
+PS0='${__ui_x:$((__ui_t0=SECONDS,0)):0}'
+PS1='\[\e]0;\w\a\]\n'"$__ui_host"'${debian_chroot:+($debian_chroot) }\[\e[1;34m\]\w\[\e[0;35m\]${__ui_git}\[\e[33m\]${__ui_took}\[\e[31m\]${__ui_err}\[\e[0m\]\n\[\e[1;32m\]❯\[\e[0m\] '
+PS2='\[\e[90m\]…\[\e[0m\] '
+unset __ui_host
+if (( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 501 )); then
+    PROMPT_COMMAND=(__ui_prompt "${PROMPT_COMMAND[@]}")
+else # Ubuntu 20.04: arrays are not supported here yet
+    PROMPT_COMMAND="__ui_prompt${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+fi
+
+shopt -s autocd cdspell
+alias ls='ls --color=auto --group-directories-first'
+alias ll='ls -lAhF'
+alias ..='cd ..'
+alias ...='cd ../..'
+
+# One info line when a terminal window or tab opens. Read once from /proc and
+# /sys with bash builtins; nothing keeps running afterwards.
+__ui_info() {
+    local comm up a k v mt=0 ma=0 bat= st= p o sep=$'\e[90m  │  ' line
+    read -r comm < "/proc/$PPID/comm" || return
+    [[ $comm == gnome-terminal* ]] || return
+    read -r up _ < /proc/uptime; up=${up%.*}
+    read -r a _ < /proc/loadavg
+    while read -r k v _; do
+        case $k in MemTotal:) mt=$v ;; MemAvailable:) ma=$v; break ;; esac
+    done < /proc/meminfo
+    o=$(( (mt - ma) * 10 / 1048576 ))
+    line=$'\e[1;34m'"$HOSTNAME"
+    line+=$sep$'\e[90mRAM \e[36m'"$(( o / 10 )).$(( o % 10 ))/$(( (mt + 524288) / 1048576 )) GB"
+    line+=$sep$'\e[90mLoad \e[36m'"$a"
+    line+=$sep$'\e[90mUp \e[36m'"$(( up / 3600 ))h $(( up % 3600 / 60 ))m"
+    for p in /sys/class/power_supply/BAT*; do
+        [[ -r $p/capacity ]] && read -r bat < "$p/capacity" && line+=$sep$'\e[90mBattery \e[36m'"$bat%"
+        break
+    done
+    printf '\n%s\e[0m\n' "$line"
+}
+__ui_info 2>/dev/null
+unset -f __ui_info
+TERMUI
+}
+term_inputrc() { cat <<'IRC'
+set completion-ignore-case on
+set colored-stats on
+set colored-completion-prefix on
+set show-all-if-ambiguous on
+set mark-symlinked-directories on
+# Kichu likhe Up/Down chaple oi lekha diye shuru command khoje
+"\e[A": history-search-backward
+"\e[B": history-search-forward
+"\eOA": history-search-backward
+"\eOB": history-search-forward
+IRC
+}
+# "schema key value" - profile-er gulo-r age P
+term_theme() { cat <<'THEME'
+P use-theme-colors false
+P background-color '#0f1117'
+P foreground-color '#c8d0e0'
+P palette ['#1a1d27','#f7768e','#9ece6a','#e0af68','#7aa2f7','#bb9af7','#7dcfff','#a9b1d6','#6b7394','#ff899d','#b9f27c','#ffc777','#8db0ff','#c7a9ff','#a4daff','#ffffff']
+P cursor-colors-set true
+P cursor-background-color '#7aa2f7'
+P cursor-foreground-color '#0f1117'
+P highlight-colors-set true
+P highlight-background-color '#2f3d66'
+P highlight-foreground-color '#ffffff'
+P cell-height-scale 1.15
+P default-size-columns 110
+P default-size-rows 30
+P cursor-shape 'ibeam'
+P cursor-blink-mode 'off'
+P audible-bell false
+P scrollbar-policy 'never'
+P use-theme-transparency false
+S default-show-menubar false
+S theme-variant 'dark'
+THEME
+}
+term_ok()   { [ -e "$TUI" ] && grep -qsF "$TB" "$HOME/.bashrc"; }
+font_ok()   { fc-list : family 2>/dev/null | grep -q 'JetBrains Mono'; }
+term_set()  { # ager value likhe rekhe notun ta boshay
+  local v; v=$(gsettings get "$1" "$2" 2>/dev/null) || return 0
+  grep -qsF "$1 $2 " "$STATE/terminal" || echo "$1 $2 $v" >> "$STATE/terminal"
+  gsettings set "$1" "$2" "$3"
+}
+term_block() { # file: stdin-er lekha marker-er bhitore jog kore
+  grep -qsF "$TB" "$1" || { echo; echo "$TB"; cat; echo "$TE"; } >> "$1"
+}
+term_unblock() { [ -e "$1" ] && sed -i "/^$TB\$/,/^$TE\$/d" "$1"; }
+term_setup() {
+  local id x s k v
+  mkdir -p "$STATE" "$(dirname "$TUI")"
+  if command -v gnome-terminal >/dev/null && id=$(gsettings get $TL default 2>/dev/null | tr -d "'") && [ -n "$id" ]; then
+    font_ok || { x=$(pick_version fonts-jetbrains-mono) && apt_q install -y "$x" >/dev/null 2>&1; }
+    while read -r s k v; do
+      case $s in
+        P) s="org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:$id/" ;;
+        S) s=org.gnome.Terminal.Legacy.Settings ;;
+      esac
+      term_set "$s" "$k" "$v" || return 1
+    done < <(term_theme; font_ok && printf '%s\n' "P use-system-font false" "P font 'JetBrains Mono 11'")
+  else skip "GNOME Terminal nei, sudhu prompt boshbe"; fi
+  # Nijer ui.sh thakle seta-i thakbe
+  [ -e "$TUI" ] || term_ui > "$TUI" || return 1
+  [ -e "$HOME/.inputrc" ] || echo '$include /etc/inputrc' > "$HOME/.inputrc"
+  term_inputrc | term_block "$HOME/.inputrc"
+  sed -i 's/^HISTSIZE=1000$/HISTSIZE=10000/; s/^HISTFILESIZE=2000$/HISTFILESIZE=20000/' "$HOME/.bashrc" 2>/dev/null
+  echo '[ -r ~/.config/bash/ui.sh ] && . ~/.config/bash/ui.sh' | term_block "$HOME/.bashrc"
+}
+terminal() {
+  if ! want $DO_TERMINAL; then skip "bad deya"
+  elif term_ok; then ok "age thekei ache"
+  elif term_setup && term_ok; then ok "notun terminal window khulle dekhben"
+  else bad "Terminal setup hoyni"; fi
+}
+term_undo() {
+  local s k v
+  if [ -s "$STATE/terminal" ]; then
+    while read -r s k v; do gsettings set "$s" "$k" "$v"; done < "$STATE/terminal"
+  fi
+  rm -f "$TUI"; term_unblock "$HOME/.inputrc"; term_unblock "$HOME/.bashrc"
+  sed -i 's/^HISTSIZE=10000$/HISTSIZE=1000/; s/^HISTFILESIZE=20000$/HISTFILESIZE=2000/' "$HOME/.bashrc"
 }
 
 # ---- App install ----
@@ -372,6 +544,7 @@ check() {
   avro_pkg && avro_src && ok "Avro keyboard ready" || skip "Avro keyboard-e nei"
   zram_ok && ok "zram chalu" || skip "zram nei"
   chrome_pol_ok && ok "Chrome Memory Saver Maximum" || skip "Chrome Memory Saver script theke set na"
+  term_ok && ok "Terminal look o prompt" || skip "Terminal look set na"
   [ "$(session)" = zorin-xorg ] || [ "$XDG_SESSION_TYPE" = x11 ] && ok "Login: Xorg" || skip "Login: $(session)"
   echo "  Mouse speed: $(gsettings get $MOUSE speed)"
 }
@@ -453,6 +626,9 @@ EOF
   if [ -z "$MOUSE_SPEED" ]; then skip "ager motoi: $(gsettings get $MOUSE speed)"
   elif gsettings set $MOUSE speed "$MOUSE_SPEED"; then ok "$MOUSE_SPEED"
   else bad "speed bosheni"; fi
+
+  echo "9. Terminal"
+  terminal
 }
 
 undo() {
@@ -471,13 +647,14 @@ undo() {
     sudo systemctl disable -q --now pc-zram.service; sudo rm -f $ZUNIT $ZBIN $ZCTL; sudo systemctl daemon-reload; ok "zram mucha hoyeche"
   fi
   if chrome_pol_ok; then sudo rm -f "$CPOL/managed/pc-setup.json" "$CPOL/recommended/pc-setup.json"; ok "Chrome setting ferot"; fi
+  if term_ok; then term_undo; ok "Terminal ager moto"; fi
   if [ -s "$STATE/shotkeys" ]; then
     while read -r s k v; do gsettings set "$s" "$k" "$v"; done < "$STATE/shotkeys"
     [ "$(gsettings get "$CK:$FP" binding)" = "'Print'" ] && gsettings set "$CK:$FP" binding ""
     ok "OS-er screenshot shortcut ferot"
   fi
   [ -e "$STATE/gnome-screenshot" ] && apt_q install -y gnome-screenshot >/dev/null && ok "Screenshot app ferot"
-  rm -f "$STATE"/{mouse,session,effects,shotkeys,gnome-screenshot}
+  rm -f "$STATE"/{mouse,session,effects,shotkeys,gnome-screenshot,terminal}
   echo "  Install kora apps rakha hoyeche."
 }
 
@@ -495,13 +672,15 @@ get_sudo() {
 
 NOSUP=""
 case "$1" in
-  ""|--apps|--optimize|--check|--undo) detect_os ;;
-  *) sed -n '2,10p' "$0"; exit 1 ;;
+  ""|--apps|--optimize|--terminal|--check|--undo) detect_os ;;
+  *) sed -n '2,11p' "$0"; exit 1 ;;
 esac
 case "$1" in
   "")         get_sudo; apps; echo "=== Shortcut o keyboard ==="; flameshot_setup; avro_setup; apply; finish ;;
   --apps)     get_sudo; apps; echo "=== Shortcut o keyboard ==="; flameshot_setup; avro_setup; finish ;;
   --optimize) get_sudo; apply; finish ;;
+  --terminal) command -v gnome-terminal >/dev/null && ! font_ok && ! term_ok && get_sudo
+              echo "=== Terminal ==="; terminal; exit $FAILED ;;
   --check)    check ;;
   --undo)     undo; exit $FAILED ;;
 esac
