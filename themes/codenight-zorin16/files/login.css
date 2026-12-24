@@ -1,0 +1,101 @@
+
+/* >>> CodeNight login screen
+   Appended to the GNOME Shell stylesheet used by the login screen (GDM).
+   Colors: background #0b0d12 / #0f1117, surface #1a1d27, text #c8d0e0,
+   accent #7aa2f7, red #f7768e, yellow #e0af68, green #9ece6a. */
+
+stage { font-family: Inter, Cantarell, sans-serif; color: #c8d0e0; }
+
+#lockDialogGroup { background: #0b0d12 url("assets/login-background.png"); background-size: cover; background-position: center; }
+
+/* top bar: clock, power and accessibility menus */
+#panel.login-screen, #panel.unlock-screen, #panel.lock-screen { background-color: transparent; }
+#panel.login-screen .panel-button, #panel.unlock-screen .panel-button { color: #c8d0e0; }
+#panel.login-screen .panel-button:hover, #panel.login-screen .panel-button:active,
+#panel.login-screen .panel-button:focus, #panel.login-screen .panel-button:checked { color: #ffffff; background-color: rgba(122, 162, 247, 0.16); box-shadow: none; }
+.popup-menu-content, .candidate-popup-content { color: #c8d0e0; background-color: #12141c; border: 1px solid #262b3b; }
+.popup-menu-item:hover, .popup-menu-item:focus, .popup-menu-item:active { color: #ffffff; background-color: #2f3d66; }
+
+/* the login box */
+.login-dialog { color: #c8d0e0; background-color: transparent; }
+.login-dialog-user-list-view, .login-dialog-prompt-layout {
+  background-color: rgba(15, 17, 23, 0.86);
+  border: 1px solid rgba(122, 162, 247, 0.20);
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  padding: 22px 26px;
+}
+.login-dialog-prompt-layout { spacing: 14px; }
+.login-dialog-user-list { spacing: 6px; }
+.login-dialog-logo-bin { padding: 24px 0; }
+
+/* user list */
+.login-dialog-user-list-item { color: #c8d0e0; border-radius: 12px; padding: 8px 10px; }
+.login-dialog-user-list-item:hover { background-color: rgba(122, 162, 247, 0.10); }
+.login-dialog-user-list-item:focus, .login-dialog-user-list:expanded .login-dialog-user-list-item:selected { color: #ffffff; background-color: rgba(122, 162, 247, 0.18); }
+.login-dialog-user-list:expanded .login-dialog-user-list-item:logged-in { border-right: 3px solid #9ece6a; }
+.login-dialog-user-list-item .login-dialog-timed-login-indicator,
+.login-dialog-user-list-item:focus .login-dialog-timed-login-indicator { background-color: #7aa2f7; }
+.login-dialog .user-icon { color: #c8d0e0; }
+.login-dialog .user-icon StIcon { background-color: #1a1d27; }
+.user-widget-label, .login-dialog-username { color: #ffffff; font-weight: 600; }
+.login-dialog-not-listed-label { color: #7d86a9; }
+.login-dialog-not-listed-button:hover .login-dialog-not-listed-label,
+.login-dialog-not-listed-button:focus .login-dialog-not-listed-label { color: #7aa2f7; }
+
+/* labels and messages */
+.login-dialog-prompt-label { color: #8f98b8; font-size: 10.5pt; }
+.login-dialog-banner { color: #a9b1d6; }
+.login-dialog .caps-lock-warning-label, .login-dialog .login-dialog-message-warning { color: #e0af68; }
+.login-dialog-message { color: #f7768e; }
+.login-dialog-message-hint { color: #8f98b8; }
+
+/* password field */
+.login-dialog StEntry, .unlock-dialog StEntry {
+  color: #e6ebf5;
+  background-color: #1a1d27;
+  border: 1px solid #2a3042;
+  border-radius: 10px;
+  padding: 9px 12px;
+  caret-color: #7aa2f7;
+  selection-background-color: #2f3d66;
+  selected-color: #ffffff;
+  box-shadow: none;
+}
+.login-dialog StEntry:hover, .unlock-dialog StEntry:hover { background-color: #1f2330; border-color: #3a4159; }
+.login-dialog StEntry:focus, .unlock-dialog StEntry:focus { color: #ffffff; background-color: #1a1d27; border-color: #7aa2f7; box-shadow: inset 0 0 0 1px #7aa2f7; }
+.login-dialog StEntry StLabel.hint-text, .login-dialog StEntry:focus StLabel.hint-text,
+.unlock-dialog StEntry StLabel.hint-text { color: #5b6483; }
+.login-dialog StEntry StIcon.peek-password, .unlock-dialog StEntry StIcon.peek-password { color: #7d86a9; }
+
+/* buttons */
+.login-dialog .modal-dialog-button, .unlock-dialog .modal-dialog-button {
+  color: #c8d0e0; background-color: #1a1d27; border: 1px solid #2a3042; border-radius: 10px; padding: 6px 20px; box-shadow: none;
+}
+.login-dialog .modal-dialog-button:hover, .login-dialog .modal-dialog-button:focus,
+.unlock-dialog .modal-dialog-button:hover, .unlock-dialog .modal-dialog-button:focus { color: #ffffff; background-color: #23283a; border-color: #3a4159; }
+.login-dialog .modal-dialog-button:active, .unlock-dialog .modal-dialog-button:active { background-color: #2f3d66; }
+.login-dialog .modal-dialog-button:insensitive, .unlock-dialog .modal-dialog-button:insensitive { color: #515a77; background-color: transparent; border-color: transparent; }
+/* "Sign In" / "Unlock" */
+.login-dialog .modal-dialog-button:default, .unlock-dialog .modal-dialog-button:default {
+  color: #0b0d12; background-color: #7aa2f7; border-color: transparent; font-weight: bold;
+}
+.login-dialog .modal-dialog-button:default:hover, .login-dialog .modal-dialog-button:default:focus,
+.unlock-dialog .modal-dialog-button:default:hover, .unlock-dialog .modal-dialog-button:default:focus { color: #0b0d12; background-color: #8db0ff; border-color: transparent; }
+.login-dialog .modal-dialog-button:default:active, .unlock-dialog .modal-dialog-button:default:active { color: #0b0d12; background-color: #6890e8; }
+.login-dialog .modal-dialog-button:default:insensitive, .unlock-dialog .modal-dialog-button:default:insensitive { color: #515a77; background-color: #1a1d27; }
+
+/* round buttons: back, switch user, session (gear) */
+.login-dialog .cancel-button, .login-dialog .switch-user-button, .login-dialog .login-dialog-session-list-button,
+.unlock-dialog .cancel-button, .unlock-dialog .switch-user-button {
+  color: #c8d0e0; background-color: #1a1d27; border: 1px solid #2a3042; border-radius: 99px;
+}
+.login-dialog .cancel-button:hover, .login-dialog .switch-user-button:hover, .login-dialog .login-dialog-session-list-button:hover,
+.login-dialog .cancel-button:focus, .login-dialog .switch-user-button:focus, .login-dialog .login-dialog-session-list-button:focus,
+.unlock-dialog .cancel-button:hover, .unlock-dialog .switch-user-button:hover { color: #ffffff; background-color: #23283a; border-color: #7aa2f7; }
+
+/* lock screen clock */
+.unlock-dialog-clock { color: #ffffff; }
+.unlock-dialog-clock-date { color: #a9b1d6; }
+.unlock-dialog-clock-hint { color: #7d86a9; }
+/* <<< CodeNight login screen */

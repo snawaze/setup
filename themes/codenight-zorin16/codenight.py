@@ -130,6 +130,9 @@ def build_theme():
                 os.chmod(p, 0o644)
                 with open(p, 'w', encoding='utf-8') as f: f.write(recolor(t))
     titlebar(tmp+'/gtk-3.0')
+    if shell:                                               # lock screen in the same style as the login screen
+        shutil.copy(FILES+'/login-background.png', tmp+'/gnome-shell/assets/login-background.png')
+        with open(tmp+'/gnome-shell/gnome-shell.css', 'a') as o: o.write(open(FILES+'/login.css').read())
     with open(tmp+'/index.theme', 'w') as f:
         f.write('[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=CodeNight for Zorin OS 16\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nMetacityTheme=%s\nIconTheme=%s\nCursorTheme=CodeNight-Cursors\nButtonLayout=close,minimize,maximize:appmenu\n' % ((NAME,)*4))
     shutil.rmtree(THEME, ignore_errors=True); os.makedirs(os.path.dirname(THEME), exist_ok=True); shutil.move(tmp, THEME)

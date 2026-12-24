@@ -8,6 +8,11 @@ INSTALL
      (no sudo, no internet needed)
   3. Log out and log back in.
 
+LOGIN SCREEN (optional, needs the administrator password)
+         sudo bash login/install.sh
+  Gives the login screen the CodeNight background, colors, font and cursor.
+  Back to Zorin's login screen:  sudo bash login/uninstall.sh
+
 GO BACK TO THE OLD LOOK
          bash uninstall.sh
   Theme, fonts, wallpaper and terminal go back to how they were before install.
