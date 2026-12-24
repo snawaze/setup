@@ -5,6 +5,7 @@
 #   bash setup_pc.sh --apps      sudhu apps, Flameshot PrtSc, Avro
 #   bash setup_pc.sh --optimize  sudhu optimization
 #   bash setup_pc.sh --terminal  sudhu terminal-er look o prompt
+#   bash setup_pc.sh --theme     CodeNight dark theme, cursor, icon (sudhu Zorin 16)
 #   bash setup_pc.sh --check     kichu na bodle obostha dekhabe
 #   bash setup_pc.sh --undo      setting ferot nebe (apps thakbe)
 #
@@ -362,6 +363,16 @@ term_undo() {
   sed -i 's/^HISTSIZE=10000$/HISTSIZE=1000/; s/^HISTFILESIZE=20000$/HISTFILESIZE=2000/' "$HOME/.bashrc"
 }
 
+# ---- CodeNight theme (Zorin 16) ----
+THEME=$(dirname "$(readlink -f "$0")")/codenight-zorin16
+theme_ok() { [ -e "$HOME/.local/share/codenight-zorin16/backup.json" ] && [ -d "$HOME/.themes/CodeNight-Dark" ]; }
+theme() {
+  if [ ! -e "$THEME/install.sh" ]; then bad "codenight-zorin16 folder nei, puro project-ta namie chalan"
+  elif [ "$ID" != zorin ] || [ "$UVER" != 20.04 ]; then skip "Theme sudhu Zorin 16-er jonno"
+  elif bash "$THEME/install.sh"; then ok "CodeNight theme"
+  else bad "Theme boshe ni"; fi
+}
+
 # ---- App install ----
 WORK=""; SUDO_LOOP=""
 cleanup() { [ -n "$SUDO_LOOP" ] && kill "$SUDO_LOOP" 2>/dev/null; [ -n "$WORK" ] && rm -rf "$WORK"; }
@@ -545,6 +556,7 @@ check() {
   zram_ok && ok "zram chalu" || skip "zram nei"
   chrome_pol_ok && ok "Chrome Memory Saver Maximum" || skip "Chrome Memory Saver script theke set na"
   term_ok && ok "Terminal look o prompt" || skip "Terminal look set na"
+  theme_ok && ok "CodeNight theme" || skip "CodeNight theme nei"
   [ "$(session)" = zorin-xorg ] || [ "$XDG_SESSION_TYPE" = x11 ] && ok "Login: Xorg" || skip "Login: $(session)"
   echo "  Mouse speed: $(gsettings get $MOUSE speed)"
 }
@@ -647,6 +659,7 @@ undo() {
     sudo systemctl disable -q --now pc-zram.service; sudo rm -f $ZUNIT $ZBIN $ZCTL; sudo systemctl daemon-reload; ok "zram mucha hoyeche"
   fi
   if chrome_pol_ok; then sudo rm -f "$CPOL/managed/pc-setup.json" "$CPOL/recommended/pc-setup.json"; ok "Chrome setting ferot"; fi
+  if theme_ok; then bash "$THEME/uninstall.sh" && ok "Theme ager moto" || bad "Theme"; fi
   if term_ok; then term_undo; ok "Terminal ager moto"; fi
   if [ -s "$STATE/shotkeys" ]; then
     while read -r s k v; do gsettings set "$s" "$k" "$v"; done < "$STATE/shotkeys"
@@ -672,8 +685,8 @@ get_sudo() {
 
 NOSUP=""
 case "$1" in
-  ""|--apps|--optimize|--terminal|--check|--undo) detect_os ;;
-  *) sed -n '2,11p' "$0"; exit 1 ;;
+  ""|--apps|--optimize|--terminal|--theme|--check|--undo) detect_os ;;
+  *) sed -n '2,12p' "$0"; exit 1 ;;
 esac
 case "$1" in
   "")         get_sudo; apps; echo "=== Shortcut o keyboard ==="; flameshot_setup; avro_setup; apply; finish ;;
@@ -681,6 +694,7 @@ case "$1" in
   --optimize) get_sudo; apply; finish ;;
   --terminal) command -v gnome-terminal >/dev/null && ! font_ok && ! term_ok && get_sudo
               echo "=== Terminal ==="; terminal; exit $FAILED ;;
+  --theme)    echo "=== Theme ==="; theme; exit $FAILED ;;
   --check)    check ;;
   --undo)     undo; exit $FAILED ;;
 esac
