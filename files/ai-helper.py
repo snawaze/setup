@@ -18,6 +18,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -34,11 +35,16 @@ SAFE = {
     "lspci", "nproc", "env", "printenv", "readlink", "find", "wc", "sha256sum", "apt-mark", "apt",
 }
 # sub-commands that would change something
-UNSAFE_ARGS = re.compile(r"(^|\s)(-i|--install|-r|--remove|-P|--purge|--configure|install|remove|purge|"
+UNSAFE_ARGS = re.compile(r"(^|\s)(--install|--remove|--purge|--configure|install|remove|purge|"
                          r"start|stop|restart|enable|disable|mask|reset|set|hold|unhold|update|upgrade|"
                          r"--delete|-delete|-exec|-execdir|-ok|-fprint|--vacuum\S*|uninstall|repair|"
                          r"remote-add|remote-delete|load-module|unload-module|set-\S+)(\s|$)")
 SHELL_TRICKS = re.compile(r"[;&|<>`$\\\n]|\.\.")
+# fix commands that are never offered to the user
+DANGER = re.compile(r"(rm\s+-[a-z]*[rf][a-z]*\s+(/|/\*|~|/(etc|usr|bin|lib|boot|var|home)\b)(\s|$))|mkfs|\bdd\b.*of=/dev|"
+                    r"\b(reboot|shutdown|poweroff|halt|init\s+[06])\b|:\(\)\s*\{|chmod\s+-R\s+777\s+/|"
+                    r"(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|z|da)?sh|/etc/(sudoers|passwd|shadow)|\bpasswd\b|"
+                    r"\buserdel\b|>\s*/dev/(sd|nvme)|apt(-get)?\s+.*(remove|purge)\s+.*\b(ubuntu-desktop|zorin-os-desktop|sudo|systemd|apt|dpkg|libc6)\b")
 SECRET = [
     (re.compile(r"sk-or-v1-[0-9a-f]{20,}"), "<key>"),
     (re.compile(r"(?i)(password|passwd|pwd|secret|token|api[_-]?key)(\s*[=:]\s*)\S+"), r"\1\2<hidden>"),
@@ -63,6 +69,7 @@ Rules for fix commands:
 - if a download link is broken or gives the wrong file (404, 403, HTML page, wrong package, too new
   for this OS), find the correct direct HTTPS download link for this OS and put it in "url".
   Check candidate links first with check_url (shape 1). Prefer the vendor's official stable link.
+  Do NOT give commands that edit config.sh or download that file: setup.sh retries with "url" and saves it.
 
 Reply with ONE JSON object and nothing else. Two possible shapes:
 1) You need facts first (only read-only commands, no sudo, no pipes, no redirection, at most 6;
@@ -136,7 +143,11 @@ def free_models():
 
 def ask_model(k, models, messages):
     last = "no model answered"
-    for m in models:
+    # free models are often busy (HTTP 429): go through the list, wait a little, go once more
+    for m in models + ["(wait)"] + models:
+        if m == "(wait)":
+            time.sleep(8)
+            continue
         try:
             r = http("/chat/completions", {"model": m, "messages": messages, "temperature": 0.2,
                                            "max_tokens": 3000}, auth=k, timeout=150)
@@ -174,7 +185,9 @@ def safe_run(cmd):
         argv = shlex.split(cmd)
     except ValueError:
         return "(not run: could not read the command)"
-    if not argv or os.path.basename(argv[0]) not in SAFE or UNSAFE_ARGS.search(" " + " ".join(argv[1:]) + " "):
+    prog = os.path.basename(argv[0]) if argv else ""
+    if not argv or prog not in SAFE or UNSAFE_ARGS.search(" " + " ".join(argv[1:]) + " ") or \
+            (prog in ("dpkg", "apt-mark") and any(re.match(r"^-[a-zA-Z]*[iurPa]", a) and a not in ("-l", "-L", "-s", "-S", "-p") for a in argv[1:])):
         return "(not run: only read-only commands are allowed)"
     try:
         p = subprocess.run(argv, capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL)
@@ -229,6 +242,9 @@ def main():
         obj.pop("need_info", None)
         obj.pop("check_url", None)
         if mode == "fix":
+            cmds = [" ".join(str(c).split()) for c in obj.get("commands") or [] if str(c).strip()]
+            obj["blocked"] = [c for c in cmds if DANGER.search(c)]
+            obj["commands"] = [c for c in cmds if not DANGER.search(c)]
             u = str(obj.get("url") or "").strip()
             obj["url"] = u if re.match(r"^https://\S+$", u) else ""
         result = {"model": m, **obj}

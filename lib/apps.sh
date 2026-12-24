@@ -11,6 +11,9 @@ install_app() {
   label="$2 $name"
   # An older Ubuntu can have its own fixed .deb:  ... | focal=https://...
   case "$c" in "$CODENAME="*) how=deb; a=${c#*=}; override=1;; esac
+  # A working link the AI found after this app failed (see lib/ai.sh)
+  local ai_link="" old=$a
+  [ -n "$AI_URL" ] && { ai_link=$AI_URL; [ "$how" = deb ] || old=""; how=deb; a=$AI_URL; }
   # Held for an older Ubuntu earlier, but this OS does not need that any more
   [ -z "$override" ] && unhold_pkg "$pkg"
 
@@ -58,15 +61,45 @@ install_app() {
       hold_pkg "$pkg"
       ok "$label ${CD}installed $(pkg_ver "$pkg") (kept at this version for Ubuntu $UVER)${C0}"
     else ok "$label ${CD}installed${C0}"; fi
+    [ -n "$ai_link" ] && save_link "$name" "$old" "$ai_link"
   else bad "$label: install failed"; log_tail; fi
   [ "$how" = deb ] && rm -f "$x"   # downloaded file is not needed any more
   apt_clean
 }
 
+# save_link NAME OLD_LINK NEW_LINK   keep a link the AI found, so the next run uses it
+save_link() {
+  local name=$1 old=$2 new=$3
+  if [ -z "$old" ]; then info "Working link for $name: $new ${CD}(add it to config.sh as  | $CODENAME=$new)${C0}"; return; fi
+  ask_yes "Save the new $name download link in config.sh?" y || return 0
+  python3 -I - "$ROOT/config.sh" "$old" "$new" <<'EOF' && ok "config.sh updated" || bad "Could not update config.sh"
+import sys
+f, old, new = sys.argv[1:]
+s = open(f).read()
+if old not in s: sys.exit(1)
+open(f, "w").write(s.replace(old, new, 1))
+EOF
+}
+
+# Which apps to install: a numbered list, answer like 1,3,5 or all
+pick_apps() {
+  local l n pkg flat opts=() pick k
+  for l in "${APPS[@]}"; do
+    IFS='|' read -r n pkg flat _ <<<"$l"; n=$(trim "$n"); pkg=$(trim "$pkg")
+    if app_ok "$pkg" "$(trim "$flat")"; then opts+=("$n ${CG}(installed)${C0}"); else opts+=("$n"); fi
+  done
+  ask_multi pick "Which apps do you want? Installed ones are checked again and skipped." all "${opts[@]}" "None, skip apps"
+  PICKED=()
+  for k in $pick; do [ "$k" -le ${#APPS[@]} ] && PICKED+=("${APPS[k-1]}"); done
+}
+
 apps() {
   section "Apps"
-  local l pkg flat need="" i=0 n=${#APPS[@]}
-  for l in "${APPS[@]}"; do
+  local l pkg flat need="" i=0 n name
+  pick_apps
+  n=${#PICKED[@]}
+  [ "$n" -gt 0 ] || { skip "No apps picked"; return; }
+  for l in "${PICKED[@]}"; do
     IFS='|' read -r _ pkg flat _ <<<"$l"; pkg=$(trim "$pkg")
     app_ok "$pkg" "$(trim "$flat")" && ! glibc_bad "$pkg" >/dev/null || need=1
   done
@@ -81,5 +114,9 @@ apps() {
     fi
     pkg_ok curl && pkg_ok ca-certificates || apt_install "curl" curl ca-certificates
   fi
-  for l in "${APPS[@]}"; do install_app "$l" "[$((++i))/$n]"; done
+  for l in "${PICKED[@]}"; do
+    IFS='|' read -r name _ <<<"$l"
+    try_step "Install $(trim "$name")" "App line in config.sh (name | package | flatpak | how | link | ...):
+$l" install_app "$l" "[$((++i))/$n]"
+  done
 }

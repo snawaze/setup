@@ -10,7 +10,7 @@ FAILED=0
 
 ok()      { echo "  ${CG}✔${C0} $*"; }
 skip()    { echo "  ${CY}–${C0} $*"; }
-bad()     { echo "  ${CR}✘ $*${C0}"; FAILED=1; }
+bad()     { echo "  ${CR}✘ $*${C0}"; FAILED=1; [ -n "$LOG" ] && echo "ERROR: $*" >>"$LOG"; }
 info()    { echo "  ${CC}ℹ${C0} $*"; }
 section() { echo; echo "${CB}${CBL}━━ $* ${C0}"; }
 log_tail() { [ -s "$LOG" ] && tail -n "${1:-5}" "$LOG" | sed "s/^/      ${CD}/;s/\$/${C0}/"; }
@@ -85,9 +85,12 @@ ask_multi() {
   local __v=$1 q=$2 def=$3 i ans n good; shift 3
   echo; echo "  ${CB}$q${C0}"
   for ((i = 1; i <= $#; i++)); do echo "    ${CC}$i)${C0} ${!i}"; done
-  if ! ask_tty; then printf -v "$__v" %s "$def"; return; fi
+  if ! ask_tty; then
+    [ "$def" = all ] && def=$(seq -s ' ' 1 $#)
+    printf -v "$__v" %s "$def"; return
+  fi
   while :; do
-    read -r -p "  Numbers separated by space, 'all' for all (Enter = $def): " ans </dev/tty || ans=""
+    read -r -p "  Numbers separated by comma (e.g. 1,3,5), 'all' for all (Enter = $def): " ans </dev/tty || ans=""
     ans=${ans:-$def}; ans=${ans//,/ }
     [ "$ans" = all ] && ans=$(seq -s ' ' 1 $#)
     good=1

@@ -1,0 +1,3 @@
+# never commit API keys
+*.key
+.env

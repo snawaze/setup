@@ -9,6 +9,7 @@ bash setup.sh
 It runs these steps in order and skips anything that is already done:
 
 1. **Apps** - Chrome, VS Code, Termius, AnyDesk, WARP, ChatGPT, Claude, GitHub Desktop, Flameshot, Avro.
+   You get a numbered list (installed ones are marked) and pick with `1,3,5` or `all`.
    Each app shows a progress bar (download and install percent). Apps that are already
    installed are skipped, and apps this OS cannot run are skipped *before* downloading.
    Downloaded files are deleted after install.
@@ -31,6 +32,14 @@ It runs these steps in order and skips anything that is already done:
    Open PulseEffects / EasyEffects to fine-tune each part or switch it off.
 6. **Desktop theme** - asks whether to install one of the themes in `themes/`.
 
+**AI help (optional).** When a step fails, an AI (OpenRouter, free models only) reads that step's log,
+looks around with read-only commands, explains the cause, finds a working download link if one
+is broken, and shows the next commands. The commands run only if you answer `y`; then the step is
+tried again (up to `AI_TRIES` times). A broken link the AI fixed can be saved into `config.sh`.
+If something still fails, you get an AI report with next steps at the end.
+Put your key in `~/.config/pc-setup/openrouter.key` (`chmod 600`) or `OPENROUTER_API_KEY`.
+Never put it in this folder. No key = everything works as before, without AI.
+
 Run only one part:
 
 | Command | Does |
@@ -42,6 +51,7 @@ Run only one part:
 | `bash setup.sh --php` | choose which PHP the `php` command uses |
 | `bash setup.sh --theme` | desktop theme menu |
 | `bash setup.sh --sound` | Cinema Sound (install, or apply new levels from `config.sh`) |
+| `bash setup.sh --ai` | test the AI key and let the AI look at the last run's errors |
 | `bash setup.sh --check` | show status, change nothing |
 | `bash setup.sh --undo` | undo settings, sound and theme (apps and web server stay) |
 

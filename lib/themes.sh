@@ -30,7 +30,7 @@ theme_menu() {
   if [ ${#dirs[@]} = 0 ]; then skip "No desktop theme available for $PRETTY_NAME"; return; fi
   ask_choice pick "Do you want to install a desktop theme?" $((${#dirs[@]} + 1)) "${opts[@]}" "No, keep my current look"
   [ "$pick" -le ${#dirs[@]} ] || { skip "No theme installed"; return; }
-  theme_install "${dirs[pick-1]}"
+  try_step "Theme $(theme_field "${dirs[pick-1]}" NAME)" "" theme_install "${dirs[pick-1]}"
 }
 
 theme_install() {

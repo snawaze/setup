@@ -41,3 +41,13 @@ MOUSE_SPEED="1"      # e.g. "0.5" (-1 to 1). Empty = do not change
 SOUND_BASS=5        # deep bass and punch
 SOUND_ECHO=5        # room echo (reverb)
 SOUND_SURROUND=5    # wider stereo, "surround" feeling
+
+# ============= AI HELP =============
+# When a step fails, an AI (OpenRouter, free models only) reads the log, explains the cause,
+# finds a working download link if one is broken, and offers fix commands (run only if you say yes).
+# The key is NOT kept in this folder: put it in ~/.config/pc-setup/openrouter.key (chmod 600)
+# or set OPENROUTER_API_KEY. No key = setup.sh works as before, without AI.
+AI_HELP=yes
+AI_TRIES=2          # fix rounds per failed step
+# Free models, best first. The first one that is online and not busy is used.
+AI_MODELS="z-ai/glm-5.3:free nvidia/nemotron-3-ultra-550b-a55b:free google/gemma-4-31b-it:free openrouter/free"

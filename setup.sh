@@ -9,6 +9,7 @@
 #   bash setup.sh --php        only choose which PHP the global "php" command uses
 #   bash setup.sh --theme      only the desktop theme menu
 #   bash setup.sh --sound      only Cinema Sound (Dolby-style equalizer, bass, echo, surround)
+#   bash setup.sh --ai         test the AI helper and let it look at the last run's errors
 #   bash setup.sh --check      show what is set up, change nothing
 #   bash setup.sh --undo       undo the settings (apps and web server stay)
 #
@@ -17,7 +18,7 @@
 
 ROOT=$(dirname "$(readlink -f "$0")")
 . "$ROOT/config.sh"
-for f in ui system apps shortcuts terminal optimize webstack sound themes; do . "$ROOT/lib/$f.sh"; done
+for f in ui system apps shortcuts terminal optimize webstack sound themes ai; do . "$ROOT/lib/$f.sh"; done
 
 check() {
   section "Current state"
@@ -46,6 +47,7 @@ check() {
 }
 
 finish() {
+  [ $FAILED = 0 ] || ai_report
   section "Done"
   [ -n "$NOSUP" ] && info "Not supported on this OS, so not installed:${NOSUP%,}"
   info "Full log: $LOG"
@@ -55,22 +57,24 @@ finish() {
 
 [ "$(id -u)" != 0 ] || { echo "Run without sudo: bash setup.sh"; exit 1; }
 case "$1" in
-  ""|--apps|--optimize|--terminal|--web|--php|--theme|--sound|--check|--undo) ;;
-  *) sed -n '2,17p' "$0"; exit 1 ;;
+  ""|--apps|--optimize|--terminal|--web|--php|--theme|--sound|--ai|--check|--undo) ;;
+  *) sed -n '2,18p' "$0"; exit 1 ;;
 esac
-mkdir -p "$STATE"; echo "=== $(date '+%F %T') setup.sh $*" >>"$LOG"
+mkdir -p "$STATE"; SETUP_ARGS=$*; RUN_START=$(log_lines); echo "=== $(date '+%F %T') setup.sh $*" >>"$LOG"
 detect_os
 
 case "$1" in
-  "")         get_sudo; apps; shortcuts; optimize; web_ask auto; web_install; sound_ask; theme_menu; finish ;;
+  "")         get_sudo; apps; shortcuts; try_step Optimization "" optimize; web_ask auto
+              try_step "Web server" "" web_install; sound_ask; theme_menu; finish ;;
   --apps)     get_sudo; apps; shortcuts; finish ;;
-  --optimize) get_sudo; optimize; finish ;;
+  --optimize) get_sudo; try_step Optimization "" optimize; finish ;;
   --terminal) section "Terminal"; command -v gnome-terminal >/dev/null && ! font_ok && ! term_ok && get_sudo
               terminal; exit $FAILED ;;
-  --web)      web_ask; web_install; finish ;;
+  --web)      web_ask; try_step "Web server" "" web_install; finish ;;
   --php)      php_cli; exit $FAILED ;;
   --theme)    theme_menu; exit $FAILED ;;
-  --sound)    sound; finish ;;
+  --sound)    try_step "Cinema Sound" "" sound; finish ;;
+  --ai)       ai_cmd; exit $FAILED ;;
   --check)    check ;;
   --undo)     section "Undo"; optimize_undo; sound_undo; themes_undo; info "Installed apps and the web server were kept."; exit $FAILED ;;
 esac

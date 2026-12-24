@@ -133,7 +133,7 @@ sound_ask() {
   if snd_ok; then sound quiet; return; fi
   echo "  Dolby-style sound for the whole PC: deep bass, clear voices, wide surround and a soft room echo."
   ask_yes "Install it?" y || { skip "Cinema Sound not installed"; return; }
-  sound quiet
+  try_step "Cinema Sound" "" sound quiet
 }
 
 sound_check() {
