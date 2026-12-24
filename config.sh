@@ -34,3 +34,10 @@ DO_ZRAM=yes         # Compressed swap in RAM (half of RAM, max 8 GB)
 DO_CHROME=yes       # Chrome Memory Saver = Maximum, no running in background after close
 DO_TERMINAL=yes     # Terminal: dark colors, small info line, clean prompt (no background process)
 MOUSE_SPEED="1"      # e.g. "0.5" (-1 to 1). Empty = do not change
+
+# ============= CINEMA SOUND =============
+# Dolby-style sound for the whole PC (bash setup.sh --sound). 0 = off, 5 = tuned default, 10 = maximum.
+# After changing a number, run  bash setup.sh --sound  again to apply it.
+SOUND_BASS=5        # deep bass and punch
+SOUND_ECHO=5        # room echo (reverb)
+SOUND_SURROUND=5    # wider stereo, "surround" feeling

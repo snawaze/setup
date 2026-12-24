@@ -1,13 +1,14 @@
 #!/bin/bash
 # New PC setup for Ubuntu 20.04 / 22.04 / 24.04 and systems based on them (Zorin 16/17/18 etc.)
 #
-#   bash setup.sh              everything: apps, optimization, web server, theme
+#   bash setup.sh              everything: apps, optimization, web server, sound, theme
 #   bash setup.sh --apps       only apps, Print Screen -> Flameshot, Avro
 #   bash setup.sh --optimize   only optimization
 #   bash setup.sh --terminal   only terminal look and prompt
 #   bash setup.sh --web        only web server (OLS or Apache), PHP, MySQL, phpMyAdmin
 #   bash setup.sh --php        only choose which PHP the global "php" command uses
 #   bash setup.sh --theme      only the desktop theme menu
+#   bash setup.sh --sound      only Cinema Sound (Dolby-style equalizer, bass, echo, surround)
 #   bash setup.sh --check      show what is set up, change nothing
 #   bash setup.sh --undo       undo the settings (apps and web server stay)
 #
@@ -16,7 +17,7 @@
 
 ROOT=$(dirname "$(readlink -f "$0")")
 . "$ROOT/config.sh"
-for f in ui system apps shortcuts terminal optimize webstack themes; do . "$ROOT/lib/$f.sh"; done
+for f in ui system apps shortcuts terminal optimize webstack sound themes; do . "$ROOT/lib/$f.sh"; done
 
 check() {
   section "Current state"
@@ -39,6 +40,7 @@ check() {
   term_ok && ok "Terminal look and prompt" || skip "Terminal look not set"
   [ "$(session)" = zorin-xorg ] || [ "$XDG_SESSION_TYPE" = x11 ] && ok "Login: Xorg" || skip "Login: $(session)"
   web_check
+  sound_check
   themes_check
   info "Mouse speed: $(gsettings get $MOUSE speed 2>/dev/null)"
 }
@@ -53,14 +55,14 @@ finish() {
 
 [ "$(id -u)" != 0 ] || { echo "Run without sudo: bash setup.sh"; exit 1; }
 case "$1" in
-  ""|--apps|--optimize|--terminal|--web|--php|--theme|--check|--undo) ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  ""|--apps|--optimize|--terminal|--web|--php|--theme|--sound|--check|--undo) ;;
+  *) sed -n '2,17p' "$0"; exit 1 ;;
 esac
 mkdir -p "$STATE"; echo "=== $(date '+%F %T') setup.sh $*" >>"$LOG"
 detect_os
 
 case "$1" in
-  "")         get_sudo; apps; shortcuts; optimize; web_ask auto; web_install; theme_menu; finish ;;
+  "")         get_sudo; apps; shortcuts; optimize; web_ask auto; web_install; sound_ask; theme_menu; finish ;;
   --apps)     get_sudo; apps; shortcuts; finish ;;
   --optimize) get_sudo; optimize; finish ;;
   --terminal) section "Terminal"; command -v gnome-terminal >/dev/null && ! font_ok && ! term_ok && get_sudo
@@ -68,6 +70,7 @@ case "$1" in
   --web)      web_ask; web_install; finish ;;
   --php)      php_cli; exit $FAILED ;;
   --theme)    theme_menu; exit $FAILED ;;
+  --sound)    sound; finish ;;
   --check)    check ;;
-  --undo)     section "Undo"; optimize_undo; themes_undo; info "Installed apps and the web server were kept."; exit $FAILED ;;
+  --undo)     section "Undo"; optimize_undo; sound_undo; themes_undo; info "Installed apps and the web server were kept."; exit $FAILED ;;
 esac

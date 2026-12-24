@@ -23,7 +23,13 @@ It runs these steps in order and skips anything that is already done:
    - Apache: asks which PHP versions (PHP-FPM)
    - after PHP is installed, asks which version the global `php` command should use
    - then installs MySQL (asks the root password) and phpMyAdmin
-5. **Desktop theme** - asks whether to install one of the themes in `themes/`.
+5. **Cinema Sound** - asks whether to add Dolby-style sound to the whole PC:
+   10-band equalizer (deep sub-bass, less mud, clear voices, airy highs), bass enhancer,
+   exciter, wider stereo (surround feel), smooth room echo and a limiter so loud parts never crackle.
+   Uses PulseEffects on PulseAudio PCs (Ubuntu 20.04 / 22.04) and EasyEffects on PipeWire (24.04).
+   It starts at login; set `SOUND_BASS`, `SOUND_ECHO`, `SOUND_SURROUND` (0-10) in `config.sh`.
+   Open PulseEffects / EasyEffects to fine-tune each part or switch it off.
+6. **Desktop theme** - asks whether to install one of the themes in `themes/`.
 
 Run only one part:
 
@@ -35,8 +41,9 @@ Run only one part:
 | `bash setup.sh --web` | web server, PHP, MySQL, phpMyAdmin |
 | `bash setup.sh --php` | choose which PHP the `php` command uses |
 | `bash setup.sh --theme` | desktop theme menu |
+| `bash setup.sh --sound` | Cinema Sound (install, or apply new levels from `config.sh`) |
 | `bash setup.sh --check` | show status, change nothing |
-| `bash setup.sh --undo` | undo settings and theme (apps and web server stay) |
+| `bash setup.sh --undo` | undo settings, sound and theme (apps and web server stay) |
 
 ## Files
 
@@ -44,7 +51,7 @@ Run only one part:
 setup.sh        main script
 config.sh       app list and on/off switches - edit this
 lib/            the script's parts (ui, apps, optimize, webstack, themes, ...)
-files/          helper files the script installs (cooling mode, zram, terminal prompt)
+files/          helper files the script installs (cooling mode, zram, terminal prompt, sound preset)
 themes/         desktop themes - see themes/README.md to add a new one
 dist/           ready-to-share zip of the CodeNight theme
 ```
