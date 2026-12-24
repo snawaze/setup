@@ -1,0 +1,21 @@
+# "<P|S> key value"  P = default terminal profile, S = global GNOME Terminal setting
+P use-theme-colors false
+P background-color '#0f1117'
+P foreground-color '#c8d0e0'
+P palette ['#1a1d27','#f7768e','#9ece6a','#e0af68','#7aa2f7','#bb9af7','#7dcfff','#a9b1d6','#6b7394','#ff899d','#b9f27c','#ffc777','#8db0ff','#c7a9ff','#a4daff','#ffffff']
+P cursor-colors-set true
+P cursor-background-color '#7aa2f7'
+P cursor-foreground-color '#0f1117'
+P highlight-colors-set true
+P highlight-background-color '#2f3d66'
+P highlight-foreground-color '#ffffff'
+P cell-height-scale 1.15
+P default-size-columns 110
+P default-size-rows 30
+P cursor-shape 'ibeam'
+P cursor-blink-mode 'off'
+P audible-bell false
+P scrollbar-policy 'never'
+P use-theme-transparency false
+S default-show-menubar false
+S theme-variant 'dark'

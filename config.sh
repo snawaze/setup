@@ -1,0 +1,33 @@
+# setup.sh settings. Edit this file, then run: bash setup.sh
+
+# ================= APPS =================
+# To add an app, add one line:
+#   "Name | package | flatpak id (or -) | apt"
+#   "Name | package | flatpak id | deb  | link to the .deb file"
+#   "Name | package | flatpak id | repo | key link | repository line"
+# CODENAME is replaced with focal / jammy / noble automatically.
+# If an older Ubuntu needs its own .deb, add at the end of a repo line:  | focal=link
+APPS=(
+  "Google Chrome   | google-chrome-stable | com.google.Chrome        | deb  | https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
+  "VS Code         | code                 | com.visualstudio.code    | deb  | https://update.code.visualstudio.com/latest/linux-deb-x64/stable"
+  "Termius         | termius-app          | com.termius.Termius      | deb  | https://autoupdate.termius.com/linux/Termius.deb"
+  "AnyDesk         | anydesk              | com.anydesk.Anydesk      | repo | https://keys.anydesk.com/repos/DEB-GPG-KEY | https://deb.anydesk.com all main"
+  "Cloudflare WARP | cloudflare-warp      | -                        | repo | https://pkg.cloudflareclient.com/pubkey.gpg | https://pkg.cloudflareclient.com CODENAME main | focal=https://downloads.cloudflareclient.com/v1/download/focal-intel/version/2026.3.846.0"
+  "ChatGPT Desktop | chatgpt              | -                        | repo | CHATGPT_KEY | https://persistent.oaistatic.com/codex-app-prod/linux/deb stable main"
+  "Claude Desktop  | claude-desktop       | -                        | repo | https://downloads.claude.ai/claude-desktop/key.asc | https://downloads.claude.ai/claude-desktop/apt/stable stable main"
+  "GitHub Desktop  | github-desktop       | io.github.shiftey.Desktop | repo | https://mirror.mwt.me/shiftkey-desktop/gpgkey | https://mirror.mwt.me/shiftkey-desktop/deb any main"
+  "Flameshot       | flameshot            | org.flameshot.Flameshot  | apt"
+  "Avro Bangla     | ibus-avro            | -                        | apt"
+)
+
+# ============= OPTIMIZATION =============
+# Set to "no" for anything you do not want
+DO_COOLING=yes      # CPU 20W/28W limit (only 15W Intel laptop CPUs)
+DO_EFFECTS=yes      # Turn off Zorin's Magic Lamp and Window Move effects
+DO_SOFTWARE=yes     # Stop the Software app from starting at login
+DO_GRADLE=yes       # Android builds: 3 GB RAM, 4 workers, low priority
+DO_XORG=yes         # Use Xorg at the next login (Zorin only)
+DO_ZRAM=yes         # Compressed swap in RAM (half of RAM, max 8 GB)
+DO_CHROME=yes       # Chrome Memory Saver = Maximum, no running in background after close
+DO_TERMINAL=yes     # Terminal: dark colors, small info line, clean prompt (no background process)
+MOUSE_SPEED="1"      # e.g. "0.5" (-1 to 1). Empty = do not change

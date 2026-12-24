@@ -1,0 +1,48 @@
+# PC setup
+
+One script to set up a new Ubuntu 20.04 / 22.04 / 24.04 based PC (Zorin 16/17/18 etc.).
+
+```bash
+bash setup.sh
+```
+
+It runs these steps in order and skips anything that is already done:
+
+1. **Apps** - Chrome, VS Code, Termius, AnyDesk, WARP, ChatGPT, Claude, GitHub Desktop, Flameshot, Avro.
+   Each app shows a progress bar (download and install percent). Apps that are already
+   installed are skipped, and apps this OS cannot run are skipped *before* downloading.
+   Downloaded files are deleted after install.
+2. **Shortcuts** - Print Screen opens Flameshot, Avro is added to the keyboard (Super + Space).
+3. **Optimization** - CPU cooling, zram, Chrome Memory Saver, terminal look, etc.
+4. **Web server** - asks: OpenLiteSpeed or Apache (or skip)
+   - OLS: asks which LSPHP versions
+   - Apache: asks which PHP versions (PHP-FPM)
+   - after PHP is installed, asks which version the global `php` command should use
+   - then installs MySQL (asks the root password) and phpMyAdmin
+5. **Desktop theme** - asks whether to install one of the themes in `themes/`.
+
+Run only one part:
+
+| Command | Does |
+|---|---|
+| `bash setup.sh --apps` | apps + shortcuts |
+| `bash setup.sh --optimize` | optimization |
+| `bash setup.sh --terminal` | terminal look |
+| `bash setup.sh --web` | web server, PHP, MySQL, phpMyAdmin |
+| `bash setup.sh --php` | choose which PHP the `php` command uses |
+| `bash setup.sh --theme` | desktop theme menu |
+| `bash setup.sh --check` | show status, change nothing |
+| `bash setup.sh --undo` | undo settings and theme (apps and web server stay) |
+
+## Files
+
+```
+setup.sh        main script
+config.sh       app list and on/off switches - edit this
+lib/            the script's parts (ui, apps, optimize, webstack, themes, ...)
+files/          helper files the script installs (cooling mode, zram, terminal prompt)
+themes/         desktop themes - see themes/README.md to add a new one
+dist/           ready-to-share zip of the CodeNight theme
+```
+
+Log of the last runs: `~/.local/state/pc-setup/setup.log`

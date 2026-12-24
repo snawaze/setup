@@ -1,0 +1,12 @@
+[Unit]
+Description=Compressed swap in RAM (zram)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash /usr/local/sbin/pc-zram start
+ExecStop=/bin/bash /usr/local/sbin/pc-zram stop
+
+[Install]
+WantedBy=multi-user.target
