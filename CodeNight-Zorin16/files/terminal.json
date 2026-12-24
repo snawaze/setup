@@ -1,0 +1,23 @@
+{
+ "audible-bell": "false",
+ "background-color": "'#0f1117'",
+ "cell-height-scale": "1.1499999999999999",
+ "cursor-background-color": "'#7aa2f7'",
+ "cursor-blink-mode": "'off'",
+ "cursor-colors-set": "true",
+ "cursor-foreground-color": "'#0f1117'",
+ "cursor-shape": "'ibeam'",
+ "default-size-columns": "110",
+ "default-size-rows": "30",
+ "font": "'JetBrains Mono 11'",
+ "foreground-color": "'#c8d0e0'",
+ "highlight-background-color": "'#2f3d66'",
+ "highlight-colors-set": "true",
+ "highlight-foreground-color": "'#ffffff'",
+ "palette": "['#1a1d27', '#f7768e', '#9ece6a', '#e0af68', '#7aa2f7', '#bb9af7', '#7dcfff', '#a9b1d6', '#6b7394', '#ff899d', '#b9f27c', '#ffc777', '#8db0ff', '#c7a9ff', '#a4daff', '#ffffff']",
+ "scrollbar-policy": "'never'",
+ "use-system-font": "false",
+ "use-theme-colors": "false",
+ "use-theme-transparency": "false",
+ "visible-name": "'CodeNight'"
+}
