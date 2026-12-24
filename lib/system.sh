@@ -56,6 +56,20 @@ pick_version() {
   return 1
 }
 
+# ---------- GLIBC: apps built for a newer Ubuntu fail on an older one ----------
+GLIBC=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')
+# glibc_bad PACKAGE   prints the GLIBC version its programs need, if this OS is too old for it
+glibc_bad() {
+  local out
+  out=$(dpkg -L "$1" 2>/dev/null | python3 -I "$ROOT/files/glibc-check.py" "${GLIBC:-99}")
+  [ $? = 1 ] && awk '{print $1}' <<<"$out" | sort -V | tail -1 | grep .
+}
+
+# Keep a package at its version (setup.sh remembers which ones it held)
+hold_pkg()   { sudo apt-mark hold "$1" >/dev/null && { grep -qsx "$1" "$STATE/held" || echo "$1" >> "$STATE/held"; }; }
+unhold_pkg() { grep -qsx "$1" "$STATE/held" || return 0; sudo apt-mark unhold "$1" >/dev/null; sed -i "/^$1\$/d" "$STATE/held"; }
+pkg_ver()    { dpkg-query -W -f='${Version}' "$1" 2>/dev/null; }
+
 apt_update() { spin "Updating package lists" apt_q update || info "Some repositories could not be updated, continuing"; }
 
 # apt_install "label" package...   shows download and install percent
@@ -63,7 +77,7 @@ apt_install() {
   local label=$1 kind pct desc rc; shift
   echo "### $(date '+%F %T') apt-get install $*" >>"$LOG"
   [ -n "$TTY" ] && printf '\e[?25l'
-  sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o DPkg::Lock::Timeout=300 \
+  sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --allow-downgrades -o DPkg::Lock::Timeout=300 \
       -o APT::Status-Fd=1 -o Dpkg::Use-Pty=0 install "$@" 2>&1 |
     tee -a "$LOG" |
     while IFS=: read -r kind _ pct desc; do

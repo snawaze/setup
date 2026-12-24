@@ -20,10 +20,13 @@ for f in ui system apps shortcuts terminal optimize webstack themes; do . "$ROOT
 
 check() {
   section "Current state"
-  local l n p f
+  local l n p f g
   for l in "${APPS[@]}"; do
     IFS='|' read -r n p f _ <<<"$l"; n=$(trim "$n")
-    app_ok "$(trim "$p")" "$(trim "$f")" && ok "$n" || skip "$n not installed"
+    p=$(trim "$p")
+    if ! app_ok "$p" "$(trim "$f")"; then skip "$n not installed"
+    elif pkg_ok "$p" && g=$(glibc_bad "$p"); then bad "$n needs GLIBC $g, this OS has $GLIBC (run: bash setup.sh --apps)"
+    else ok "$n"; fi
   done
   flame_bound && ok "Print Screen -> Flameshot" || skip "Print Screen is not Flameshot"
   avro_pkg && avro_src && ok "Avro keyboard ready" || skip "Avro keyboard not added"

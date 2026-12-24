@@ -12,6 +12,10 @@ It runs these steps in order and skips anything that is already done:
    Each app shows a progress bar (download and install percent). Apps that are already
    installed are skipped, and apps this OS cannot run are skipped *before* downloading.
    Downloaded files are deleted after install.
+   Every installed app is also checked for programs that need a newer GLIBC than the OS has.
+   If an app has a fixed version for this Ubuntu in `config.sh` (`| focal=<.deb link>`),
+   the broken one is replaced and the fixed one is held so updates do not break it again.
+   Example: GitHub Desktop 3.4.2+ needs GLIBC 2.34, so Ubuntu 20.04 gets 3.4.1.
 2. **Shortcuts** - Print Screen opens Flameshot, Avro is added to the keyboard (Super + Space).
 3. **Optimization** - CPU cooling, zram, Chrome Memory Saver, terminal look, etc.
 4. **Web server** - asks: OpenLiteSpeed or Apache (or skip)

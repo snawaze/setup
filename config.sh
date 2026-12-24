@@ -6,7 +6,10 @@
 #   "Name | package | flatpak id | deb  | link to the .deb file"
 #   "Name | package | flatpak id | repo | key link | repository line"
 # CODENAME is replaced with focal / jammy / noble automatically.
-# If an older Ubuntu needs its own .deb, add at the end of a repo line:  | focal=link
+# If an older Ubuntu needs its own fixed .deb, add at the end of a repo line:  | focal=link
+# That version is then held, so system updates do not replace it with one that does not run.
+# setup.sh also checks every installed app: if its programs need a newer GLIBC than
+# the OS has, it replaces the app with the fixed .deb (or tells you to add one).
 APPS=(
   "Google Chrome   | google-chrome-stable | com.google.Chrome        | deb  | https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
   "VS Code         | code                 | com.visualstudio.code    | deb  | https://update.code.visualstudio.com/latest/linux-deb-x64/stable"
@@ -15,7 +18,7 @@ APPS=(
   "Cloudflare WARP | cloudflare-warp      | -                        | repo | https://pkg.cloudflareclient.com/pubkey.gpg | https://pkg.cloudflareclient.com CODENAME main | focal=https://downloads.cloudflareclient.com/v1/download/focal-intel/version/2026.3.846.0"
   "ChatGPT Desktop | chatgpt              | -                        | repo | CHATGPT_KEY | https://persistent.oaistatic.com/codex-app-prod/linux/deb stable main"
   "Claude Desktop  | claude-desktop       | -                        | repo | https://downloads.claude.ai/claude-desktop/key.asc | https://downloads.claude.ai/claude-desktop/apt/stable stable main"
-  "GitHub Desktop  | github-desktop       | io.github.shiftey.Desktop | repo | https://mirror.mwt.me/shiftkey-desktop/gpgkey | https://mirror.mwt.me/shiftkey-desktop/deb any main"
+  "GitHub Desktop  | github-desktop       | io.github.shiftey.Desktop | repo | https://mirror.mwt.me/shiftkey-desktop/gpgkey | https://mirror.mwt.me/shiftkey-desktop/deb any main | focal=https://github.com/shiftkey/desktop/releases/download/release-3.4.1-linux1/GitHubDesktop-linux-amd64-3.4.1-linux1.deb"
   "Flameshot       | flameshot            | org.flameshot.Flameshot  | apt"
   "Avro Bangla     | ibus-avro            | -                        | apt"
 )
