@@ -37,8 +37,8 @@ looks around with read-only commands, explains the cause, finds a working downlo
 is broken, and shows the next commands. The commands run only if you answer `y`; then the step is
 tried again (up to `AI_TRIES` times). A broken link the AI fixed can be saved into `config.sh`.
 If something still fails, you get an AI report with next steps at the end.
-Put your key in `~/.config/pc-setup/openrouter.key` (`chmod 600`) or `OPENROUTER_API_KEY`.
-Never put it in this folder. No key = everything works as before, without AI.
+Put your key in `openrouter.key` in this folder (git ignores it) or set `OPENROUTER_API_KEY`.
+Do not share the folder as a zip with the key inside. No key = everything works as before, without AI.
 
 Run only one part:
 

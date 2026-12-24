@@ -5,7 +5,11 @@
 # read-only commands, then explains the cause and gives fix commands and/or a working
 # download link. Fix commands run only after you say yes; then the step is tried again.
 
-AI_KEY_FILE=${AI_KEY_FILE:-$HOME/.config/pc-setup/openrouter.key}
+# Key: $OPENROUTER_API_KEY, or openrouter.key in this folder (git ignores it), or ~/.config/pc-setup/openrouter.key
+if [ -z "$AI_KEY_FILE" ]; then
+  AI_KEY_FILE=$ROOT/openrouter.key
+  [ -s "$AI_KEY_FILE" ] || AI_KEY_FILE=$HOME/.config/pc-setup/openrouter.key
+fi
 AI_URL=""     # a download link the AI found, used by the next try of the step
 
 ai_on() {

@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 
 API = "https://openrouter.ai/api/v1"
-DEFAULT_MODELS = "z-ai/glm-5.3:free nvidia/nemotron-3-ultra-550b-a55b:free google/gemma-4-31b-it:free openrouter/free"
+DEFAULT_MODELS = "z-ai/glm-5.3:free nvidia/nemotron-3.5-super-vl:free prime-intellect/intellect-4:free google/gemma-4-31b-it:free openrouter/free"
 MAX_LOG = 24000   # characters of log sent to the model
 INFO_ROUNDS = 2
 
@@ -129,7 +129,7 @@ def free_models():
             p = m.get("pricing", {})
             arch = m.get("architecture", {})
             if float(p.get("prompt", 1) or 0) == 0 and float(p.get("completion", 1) or 0) == 0 \
-                    and "text" in arch.get("output_modalities", ["text"]):
+                    and "text" in arch.get("output_modalities", ["text"]) and "lyria" not in m["id"]:
                 online[m["id"]] = m
     except Exception:
         return [m for m in wanted if m.endswith(":free") or m == "openrouter/free"]
@@ -143,19 +143,19 @@ def free_models():
 
 def ask_model(k, models, messages):
     last = "no model answered"
-    # free models are often busy (HTTP 429): go through the list, wait a little, go once more
-    for m in models + ["(wait)"] + models:
-        if m == "(wait)":
-            time.sleep(8)
+    # free models are often busy (HTTP 429): go through the list up to 3 times, waiting in between
+    for m in models + ["(wait 8)"] + models + ["(wait 20)"] + models:
+        if m.startswith("(wait"):
+            time.sleep(int(m[6:-1]))
             continue
         try:
             r = http("/chat/completions", {"model": m, "messages": messages, "temperature": 0.2,
-                                           "max_tokens": 3000}, auth=k, timeout=150)
+                                           "max_tokens": 3000, "response_format": {"type": "json_object"}}, auth=k, timeout=150)
             text = (r.get("choices") or [{}])[0].get("message", {}).get("content") or ""
             obj = parse_json(text)
             if obj is not None:
                 return m, obj
-            last = f"{m}: answer was not JSON"
+            last = f"{m}: answer was not JSON: {' '.join(text.split())[:200]!r}"
         except urllib.error.HTTPError as e:
             last = f"{m}: HTTP {e.code} {e.read()[:200].decode(errors='replace')}"
             if e.code in (401, 402):
@@ -168,6 +168,7 @@ def ask_model(k, models, messages):
 
 def parse_json(text):
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+    text = re.sub(r"```(?:json)?", "", text)
     m = re.search(r"\{.*\}", text, re.S)
     if not m:
         return None
@@ -239,6 +240,10 @@ def main():
             msgs += [{"role": "assistant", "content": json.dumps(obj)},
                      {"role": "user", "content": "Facts you asked for:\n" + facts +
                       ("\n\nNow give the final answer." if rnd == INFO_ROUNDS - 1 else "")}]
+        # models sometimes send a single string instead of a list
+        for f in ("steps", "commands"):
+            v = obj.get(f)
+            obj[f] = [] if not v else [v] if isinstance(v, str) else [str(x) for x in v] if isinstance(v, list) else [str(v)]
         obj.pop("need_info", None)
         obj.pop("check_url", None)
         if mode == "fix":
