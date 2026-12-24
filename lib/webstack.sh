@@ -14,6 +14,7 @@ WEB=""          # ols | apache | ""
 PHP_PICK=""     # "8.3 8.2"
 PHP_DEFAULT=""  # "8.3"
 DB_PW=""        # new MySQL root password ("" = do not change)
+WEB_KEEP=""     # 1 = a web server is already set up, only finish missing parts
 
 ols_ok()    { pkg_ok openlitespeed; }
 apache_ok() { pkg_ok apache2; }
@@ -41,10 +42,35 @@ apache_repo() {
   fi
 }
 
+# installed_pkgs PATTERN   names of installed packages matching a dpkg pattern
+installed_pkgs() { dpkg-query -W -f='${Package} ${Status}\n' "$1" 2>/dev/null | awk '/ ok installed$/{print $1}'; }
+
+# Fill WEB, PHP_PICK and PHP_DEFAULT from what is already installed
+web_detect() {
+  local n
+  if ols_ok; then
+    WEB=ols
+    PHP_PICK=$(installed_pkgs 'lsphp*' | grep -E '^lsphp[0-9]{2,}$' | while read -r n; do lsver "$n"; done | sort -V | tr '\n' ' ')
+    n=$(sudo sed -nE 's#^\s*path\s+\S*(lsphp[0-9]+)/bin/lsphp\s*$#\1#p' $LSWS/conf/httpd_config.conf 2>/dev/null | head -1)   # root-only file
+    PHP_DEFAULT=$([ -n "$n" ] && lsver "$n")
+  else
+    WEB=apache
+    PHP_PICK=$(installed_pkgs 'php*-fpm' | sed -nE 's/^php([0-9]+\.[0-9]+)-fpm$/\1/p' | sort -V | tr '\n' ' ')
+    PHP_DEFAULT=$(ls /etc/apache2/conf-enabled/ 2>/dev/null | sed -nE 's/^php([0-9]+\.[0-9]+)-fpm\.conf$/\1/p' | head -1)
+  fi
+}
+
 # ---------- questions ----------
+# web_ask         always asks (bash setup.sh --web)
+# web_ask auto    full run: if a web server is already installed, keep it without asking
 web_ask() {
   local pick tag1="" tag2="" list=() opts=() i n def
   section "Web server"
+  if [ "$1" = auto ] && { ols_ok || apache_ok; }; then
+    get_sudo; web_detect; WEB_KEEP=1
+    ok "$([ $WEB = ols ] && echo OpenLiteSpeed || echo Apache) ${CD}already installed (PHP ${PHP_PICK% }). To change it: bash setup.sh --web${C0}"
+    db_ask; return
+  fi
   ols_ok && tag1=" ${CD}(installed)${C0}"
   apache_ok && tag2=" ${CD}(installed)${C0}"
   ask_choice pick "Which web server do you want?" 1 \
@@ -68,14 +94,19 @@ web_ask() {
     ask_choice def "Which one should the web server use by default?" $# "${opts[@]}"
     PHP_DEFAULT=${!def}
   else PHP_DEFAULT=$1; fi
+  db_ask
+}
 
-  echo
+db_ask() {
   if pkg_ok mariadb-server; then
     info "MariaDB is already installed, MySQL will not be installed"
   elif pkg_ok mysql-server && ! mysql_socket_ok; then
     info "MySQL root already has a password, it will not be changed"
   else
-    pkg_ok mysql-server && ! ask_yes "MySQL is installed. Set a new root password?" y && return
+    if pkg_ok mysql-server; then
+      [ -n "$WEB_KEEP" ] && info "MySQL root has no password yet (only sudo can log in)"
+      ask_yes "Set a MySQL root password now?" y || return 0
+    fi
     ask_password DB_PW "MySQL root password" || info "No keyboard, root password not set"
   fi
 }
@@ -93,6 +124,27 @@ install_set() {
   else bad "$label: install failed"; log_tail; return 1; fi
 }
 
+OLS_CONF=$LSWS/conf/httpd_config.conf
+OLS_VH=$LSWS/conf/vhosts/Example/vhconf.conf
+port_used() { ss -ltn 2>/dev/null | grep -qE "[:.]$1\s"; }
+ols_port()  { sudo sed -n '/^listener Default/,/^}/ s/^\s*address\s.*:\([0-9]*\).*/\1/p' $OLS_CONF 2>/dev/null | head -1; }
+
+# Make the sample site usable: index.php as start page (else /phpmyadmin/ is a 404)
+# and port 80 instead of 8088 when nothing else uses it. Restarts OLS if it changed something.
+ols_configure() {
+  local changed=""
+  if ! sudo grep -qE '^\s*indexFiles\s.*index\.php' $OLS_VH; then
+    sudo sed -Ei 's/^(\s*indexFiles\s+).*/\1index.php, index.html/' $OLS_VH && changed=1
+    ok "Start page: index.php"
+  fi
+  if [ "$(ols_port)" = 8088 ] && ! port_used 80; then
+    sudo sed -Ei '/^listener Default/,/^}/ s/^(\s*address\s+\*:)8088/\180/' $OLS_CONF && changed=1
+    ok "Website moved to port 80 ${CD}(http://localhost/)${C0}"
+  fi
+  [ -n "$changed" ] && { spin "Restarting OpenLiteSpeed" sudo $LSWS/bin/lswsctrl restart || bad "OpenLiteSpeed did not restart"; }
+  return 0
+}
+
 ols_install() {
   local v n pk bin
   install_set "[1/4] OpenLiteSpeed" openlitespeed || return 1
@@ -107,6 +159,7 @@ ols_install() {
   fi
   sudo systemctl enable -q lsws 2>/dev/null
   spin "Restarting OpenLiteSpeed" sudo $LSWS/bin/lswsctrl restart || bad "OpenLiteSpeed did not restart"
+  ols_configure
 }
 
 apache_install() {
@@ -175,8 +228,14 @@ web_install() {
   [ -n "$WEB" ] || return 0
   section "Installing web server, PHP, MySQL, phpMyAdmin"
   get_sudo; work_dir
-  if [ "$WEB" = ols ]; then ols_install; else apache_install; fi || { bad "Web server failed, MySQL and phpMyAdmin skipped"; return; }
-  php_cli_menu
+  if [ -n "$WEB_KEEP" ]; then
+    ok "[1/4] $([ $WEB = ols ] && echo OpenLiteSpeed || echo Apache) ${CD}already installed${C0}"
+    ok "[2/4] PHP ${PHP_PICK% } ${CD}already installed${C0}"
+    [ $WEB = ols ] && ols_configure
+  else
+    if [ "$WEB" = ols ]; then ols_install; else apache_install; fi || { bad "Web server failed, MySQL and phpMyAdmin skipped"; return; }
+    php_cli_menu
+  fi
   mysql_install
   pma_install
   apt_clean
@@ -185,7 +244,7 @@ web_install() {
 
 web_summary() {
   local port=""
-  [ "$WEB" = ols ] && port=:8088
+  [ "$WEB" = ols ] && port=$(ols_port) && port=${port:+:$port} && [ "$port" = :80 ] && port=""
   echo
   echo "  ${CB}Your local server${C0}"
   echo "    Website      http://localhost$port/"

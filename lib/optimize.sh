@@ -84,8 +84,8 @@ optimize() {
 
   if ! want "$DO_XORG"; then skip "Xorg login: turned off in config.sh"
   elif [ "$(session)" = zorin-xorg ]; then ok "Xorg login ${CD}already set${C0}"
-  elif [ ! -e /usr/share/xsessions/zorin-xorg.desktop ]; then skip "Xorg login: no Zorin Xorg session on this PC"
   elif [ "$XDG_SESSION_TYPE" = x11 ]; then ok "Xorg login ${CD}already using Xorg${C0}"
+  elif [ ! -e /usr/share/xsessions/zorin-xorg.desktop ]; then skip "Xorg login: no Zorin Xorg session on this PC"
   elif busctl call $ACC SetSession s zorin-xorg 2>/dev/null || busctl call $ACC SetXSession s zorin-xorg 2>/dev/null; then ok "Next login will use Xorg"
   else bad "Xorg login: pick Xorg from the gear icon on the login screen"; fi
 

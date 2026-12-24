@@ -32,7 +32,7 @@ install_app() {
     apt)
       x=$(pick_version "$pkg") || { nosup "$name"; return; } ;;
     deb)
-      deb_check "$a" "$pkg"; rc=$?
+      spin "$label: checking" deb_check "$a" "$pkg"; rc=$?
       [ $rc = 1 ] && { nosup "$name"; return; }
       x=$WORK/$pkg.deb
       download "$a" "$x" "$label" || { bad "$label: download failed"; rm -f "$x"; return; }
@@ -40,7 +40,10 @@ install_app() {
       can "$x" || { rm -f "$x"; nosup "$name"; return; } ;;
     repo)
       b=${b//CODENAME/$CODENAME}
-      repo_ok "$b" || { nosup "$name"; return; }
+      # quick check first, so an unsupported app does not touch apt at all
+      spin "$label: checking" repo_check "$b" "$pkg"; rc=$?
+      [ $rc = 1 ] && { nosup "$name"; return; }
+      [ $rc = 2 ] && ! repo_ok "$b" && { nosup "$name"; return; }
       add_repo "$pkg" "$b" "$a" || { bad "$label: could not add its repository"; return; }
       x=$(pick_version "$pkg") || { remove_repo "$pkg"; nosup "$name"; return; } ;;
     *) bad "$name: this line in APPS is not valid"; return ;;

@@ -60,7 +60,7 @@ mkdir -p "$STATE"; echo "=== $(date '+%F %T') setup.sh $*" >>"$LOG"
 detect_os
 
 case "$1" in
-  "")         get_sudo; apps; shortcuts; optimize; web_ask; web_install; theme_menu; finish ;;
+  "")         get_sudo; apps; shortcuts; optimize; web_ask auto; web_install; theme_menu; finish ;;
   --apps)     get_sudo; apps; shortcuts; finish ;;
   --optimize) get_sudo; optimize; finish ;;
   --terminal) section "Terminal"; command -v gnome-terminal >/dev/null && ! font_ok && ! term_ok && get_sudo

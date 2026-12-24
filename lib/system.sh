@@ -38,7 +38,8 @@ trap 'echo; echo "Stopped."; exit 130' INT TERM
 
 # ---------- packages ----------
 trim()     { local s=$1; s=${s#"${s%%[![:space:]]*}"}; printf %s "${s%"${s##*[![:space:]]}"}"; }
-pkg_ok()   { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; }
+# "hold ok installed" too: setup.sh holds some packages at a fixed version
+pkg_ok()   { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -qE '^(install|hold) ok installed$'; }
 flat_ok()  { [ "$1" != - ] && command -v flatpak >/dev/null && flatpak info "$1" >/dev/null 2>&1; }
 snap_ok()  { command -v snap >/dev/null && snap list "$1" >/dev/null 2>&1; }
 app_ok()   { pkg_ok "$1" || flat_ok "$2" || snap_ok "$1"; }
@@ -77,9 +78,12 @@ apt_install() {
   local label=$1 kind pct desc rc; shift
   echo "### $(date '+%F %T') apt-get install $*" >>"$LOG"
   [ -n "$TTY" ] && printf '\e[?25l'
-  sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --allow-downgrades -o DPkg::Lock::Timeout=300 \
-      -o APT::Status-Fd=1 -o Dpkg::Use-Pty=0 install "$@" 2>&1 |
-    tee -a "$LOG" |
+  # Progress lines go to their own fd 3. apt makes the status fd non-blocking, so
+  # it must not be shared with package scripts: they write to the log file instead
+  # (sharing it made chatty scripts like mecab-ipadic fail with "I/O error").
+  sudo env DEBIAN_FRONTEND=noninteractive sh -c 'log=$1; shift
+    exec apt-get -y --allow-downgrades -o DPkg::Lock::Timeout=300 -o APT::Status-Fd=3 \
+      -o Dpkg::Use-Pty=0 install "$@" 3>&1 >>"$log" 2>&1 </dev/null' sh "$LOG" "$@" |
     while IFS=: read -r kind _ pct desc; do
       case $kind in
         dlstatus) bar "$label" "$pct" "downloading packages" ;;
@@ -88,6 +92,11 @@ apt_install() {
     done
   rc=${PIPESTATUS[0]}
   clear_line; [ -n "$TTY" ] && printf '\e[?25h'
+  # A package left half set up: finish it and try once more
+  if [ $rc != 0 ] && [ -z "$APT_RETRY" ] && [ -n "$(dpkg --audit 2>/dev/null)" ]; then
+    spin "Finishing interrupted package setup" sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a
+    APT_RETRY=1 apt_install "$label" "$@"; rc=$?
+  fi
   return $rc
 }
 
@@ -119,6 +128,31 @@ add_repo() {
   fi
 }
 remove_repo() { sudo rm -f "/etc/apt/sources.list.d/$1.list" /usr/share/keyrings/"$1"-archive-keyring.*; }
+
+# repo_check "https://host/path suite component" PACKAGE
+# Reads the repository's package list (a few KB) and asks apt whether its newest
+# version can be installed here, without adding the repository or running apt update.  0 = supported, 1 = not supported, 2 = could not tell
+repo_check() {
+  local base suite comp d u f v
+  read -r base suite comp _ <<<"$1"
+  work_dir; d=$WORK/rc; rm -rf "$d"; mkdir -p "$d"
+  u=${base%/}/dists/$suite/$comp/binary-amd64/Packages
+  curl -fsSL --proto '=https' "$u.gz" 2>/dev/null | gzip -dc > "$d/P" 2>/dev/null
+  [ -s "$d/P" ] || curl -fsSL --proto '=https' "$u.xz" 2>/dev/null | xz -dc > "$d/P" 2>/dev/null
+  [ -s "$d/P" ] || curl -fsSL --proto '=https' "$u" > "$d/P" 2>/dev/null
+  [ -s "$d/P" ] || { rm -rf "$d"; return 2; }
+  # one file per version of the package
+  awk -v p="Package: $2" -v d="$d" 'BEGIN{RS=""; FS="\n"} {for (i=1;i<=NF;i++) if ($i==p) {n++; f=d "/s" n; print > f; close(f); break}}' "$d/P"
+  ls "$d"/s* >/dev/null 2>&1 || { rm -rf "$d"; return 1; }   # not in this repository
+  for f in $(for f in "$d"/s*; do echo "$(sed -n 's/^Version: //p' "$f") $f"; done | sort -rV | head -1 | cut -d' ' -f2); do
+    rm -rf "$d/fake"; mkdir -p "$d/fake/DEBIAN"
+    { grep -E '^(Package|Version|Architecture|Depends|Pre-Depends):' "$f"
+      echo "Maintainer: setup.sh"; echo "Description: dependency check"; } > "$d/fake/DEBIAN/control"
+    dpkg-deb --build "$d/fake" "$d/fake.deb" >/dev/null 2>&1 &&
+      apt-get install -s "$d/fake.deb" >/dev/null 2>&1 && { rm -rf "$d"; return 0; }
+  done
+  rm -rf "$d"; return 1
+}
 
 # deb_check URL PACKAGE
 # Reads only the first 256 KB of a .deb (its control part) and asks apt whether
